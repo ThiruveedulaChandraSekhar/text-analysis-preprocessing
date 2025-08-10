@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Text Classification with Preprocessing</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e3ebff 0%, #f6f8fa 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h1 {
+            background: linear-gradient(90deg, #2d6cdf 60%, #5e9cff 100%);
+            color: #fff;
+            padding: 28px 0 18px 0;
+            margin: 0 0 32px 0;
+            text-align: center;
+            border-radius: 12px 12px 0 0;
+            box-shadow: 0 4px 16px rgba(44, 108, 223, 0.10);
+            letter-spacing: 1px;
+        }
+        .main-flex {
+            display: flex;
+            gap: 32px;
+            align-items: flex-start;
+            margin-bottom: 32px;
+        }
+        .input-card {
+            background: #fff;
+            padding: 32px 36px 24px 36px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(44, 108, 223, 0.10);
+            flex: 1 1 400px;
+            min-width: 320px;
+        }
+        .scores-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(44, 108, 223, 0.10);
+            padding: 32px 36px;
+            min-width: 320px;
+            flex: 1 1 320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        label {
+            font-weight: 600;
+            color: #2d6cdf;
+            margin-bottom: 6px;
+            font-size: 1.1rem;
+        }
+        textarea {
+            width: 100%;
+            font-size: 1.08rem;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1.5px solid #bfcbe3;
+            margin-top: 4px;
+            box-sizing: border-box;
+            resize: vertical;
+            background: #f7faff;
+            transition: border 0.2s;
+        }
+        textarea:focus {
+            border: 1.5px solid #2d6cdf;
+            outline: none;
+            background: #eef4ff;
+        }
+        button {
+            background: linear-gradient(90deg, #2d6cdf 60%, #5e9cff 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 1.08rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            align-self: flex-start;
+            box-shadow: 0 2px 8px rgba(44, 108, 223, 0.08);
+            transition: background 0.2s, transform 0.2s;
+        }
+        button:hover {
+            background: linear-gradient(90deg, #1b4fa0 60%, #2d6cdf 100%);
+            transform: translateY(-2px) scale(1.03);
+        }
+        .circle-scores {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+        .circle-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .circle {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 4px;
+        }
+        .circle-inner {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #2d6cdf;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 2px 8px rgba(44, 108, 223, 0.08);
+        }
+        .circle-label {
+            font-size: 0.98rem;
+            color: #1b4fa0;
+            font-weight: 500;
+            text-align: center;
+        }
+        .bottom-flex {
+            display: flex;
+            gap: 32px;
+            align-items: flex-start;
+            margin-bottom: 32px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(44, 108, 223, 0.10);
+            padding: 28px 36px;
+            margin-bottom: 0;
+            flex: 1 1 400px;
+            min-width: 320px;
+        }
+        h2 {
+            color: #2d6cdf;
+            margin-top: 0;
+            margin-bottom: 18px;
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+        }
+        p, pre {
+            font-size: 1.08rem;
+            color: #222;
+            margin-bottom: 10px;
+        }
+        pre {
+            background: #f0f4fa;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 1rem;
+        }
+        @media (max-width: 900px) {
+            .main-flex, .bottom-flex {
+                flex-direction: column;
+                gap: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Text Classification Demo</h1>
+        <div class="main-flex">
+            <div class="input-card">
+                <form method="post">
+                    {% csrf_token %}
+                    <label for="user_input">Enter your text:</label>
+                    <textarea id="user_input" name="user_input" rows="10" cols="80">{{ user_input }}</textarea>
+                    <button type="submit">Submit</button>
+                </form>
+            </div>
+            <div class="scores-card">
+                <h2>Model Training Scores</h2>
+                <div class="circle-scores">
+                    <div class="circle-score">
+                        <div class="circle" style="background: conic-gradient(#2d6cdf {{ training_scores.train_accuracy|floatformat:0 }}, #e3ebff 0%);">
+                            <div class="circle-inner">{{ training_scores.train_accuracy|floatformat:0 }}%</div>
+                        </div>
+                        <div class="circle-label">Train Accuracy</div>
+                    </div>
+                    <div class="circle-score">
+                        <div class="circle" style="background: conic-gradient(#5e9cff {{ training_scores.test_accuracy|floatformat:0 }}, #e3ebff 0%);">
+                            <div class="circle-inner">{{ training_scores.test_accuracy|floatformat:0 }}%</div>
+                        </div>
+                        <div class="circle-label">Test Accuracy</div>
+                    </div>
+                    <div class="circle-score">
+                        <div class="circle" style="background: conic-gradient(#2dcf7c {{ training_scores.precision|floatformat:0 }}, #e3ebff 0%);">
+                            <div class="circle-inner">{{ training_scores.precision|floatformat:0 }}%</div>
+                        </div>
+                        <div class="circle-label">Precision</div>
+                    </div>
+                    <div class="circle-score">
+                        <div class="circle" style="background: conic-gradient(#cfb22d {{ training_scores.recall|floatformat:0 }}, #e3ebff 0%);">
+                            <div class="circle-inner">{{ training_scores.recall|floatformat:0 }}%</div>
+                        </div>
+                        <div class="circle-label">Recall</div>
+                    </div>
+                    <div class="circle-score">
+                        <div class="circle" style="background: conic-gradient(#cf2d7c {{ training_scores.f1|floatformat:0 }}, #e3ebff 0%);">
+                            <div class="circle-inner">{{ training_scores.f1|floatformat:0 }}%</div>
+                        </div>
+                        <div class="circle-label">F1-Score</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-flex">
+            {% if processed_data.original_tokens %}
+                <div class="card">
+                    <h2>Preprocessing Results</h2>
+                    <p><strong>Original Tokens:</strong> {{ processed_data.original_tokens }}</p>
+                    <p><strong>Stemmed Tokens:</strong> {{ processed_data.stemmed_tokens }}</p>
+                    <p><strong>Lemmatized Tokens:</strong> {{ processed_data.lemmatized_tokens }}</p>
+                    <p><strong>POS Tags:</strong> {{ processed_data.pos_tags }}</p>
+                </div>
+            {% endif %}
+
+            {% if prediction %}
+                <div class="card">
+                    <h2>Model Prediction for Your Input:</h2>
+                    <p><strong>{{ prediction }}</strong></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
